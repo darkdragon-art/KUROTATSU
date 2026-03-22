@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KUROTATSU NETWORK</title>
+
+    <!-- 1. TAILWIND CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- 2. IMPORT MAPS (Loads React and Firebase directly) -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.344.0",
+        "firebase/app": "https://esm.sh/firebase@10.8.1/app",
+        "firebase/auth": "https://esm.sh/firebase@10.8.1/auth",
+        "firebase/firestore": "https://esm.sh/firebase@10.8.1/firestore"
+      }
+    }
+    </script>
+
+    <!-- 3. BABEL COMPILER (Translates React into browser code) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 4. CUSTOM CSS ANIMATIONS -->
+    <style>
+        @font-face {
+          font-family: 'Space Mono';
+          src: url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+          font-display: swap;
+        }
+        body { 
+          font-family: 'Space Mono', monospace; 
+          background-color: #000; 
+          -webkit-font-smoothing: antialiased; 
+          overflow-x: hidden; 
+        }
+        
+        .hardware-accelerated { transform: translateZ(0); backface-visibility: hidden; perspective: 1000px; }
+        .ease-out-expo { transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+
+        .glow-text { text-shadow: 0 0 5px rgba(255,255,255,0.5), 0 0 10px rgba(255,255,255,0.3); }
+        .glow-box {
+          box-shadow: 0 0 10px rgba(255,255,255,0.15), inset 0 0 10px rgba(255,255,255,0.1);
+          border: 1px solid rgba(255,255,255,0.3);
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glow-box:hover {
+          box-shadow: 0 0 20px rgba(255,255,255,0.4), inset 0 0 20px rgba(255,255,255,0.2);
+          border-color: rgba(255,255,255,0.8);
+        }
+
+        @keyframes text-breathe {
+          0%, 100% { text-shadow: 0 0 10px rgba(255,255,255,0.2), 0 0 20px rgba(255,255,255,0.1); transform: scale(1); }
+          50% { text-shadow: 0 0 20px rgba(255,255,255,0.8), 0 0 40px rgba(255,255,255,0.4), 0 0 80px rgba(255,255,255,0.2); transform: scale(1.01); }
+        }
+        .animate-text-breathe { animation: text-breathe 4s ease-in-out infinite; }
+
+        @keyframes star-twinkle { 0%, 100% { opacity: 0.2; transform: scale3d(0.8, 0.8, 1); } 50% { opacity: 1; transform: scale3d(1.2, 1.2, 1); box-shadow: 0 0 8px #fff; } }
+        .star-twinkle { animation: star-twinkle var(--duration) ease-in-out infinite; animation-delay: var(--delay); }
+        @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-slow { animation: spin-slow 120s linear infinite; }
+        @keyframes spin-slow-reverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+        .animate-spin-slow-reverse { animation: spin-slow-reverse 180s linear infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0px) rotate(0deg); } 50% { transform: translateY(-20px) rotate(5deg); } }
+        .animate-float { animation: float 15s ease-in-out infinite; }
+
+        .scanlines { background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.3) 50%); background-size: 100% 4px; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: 0.4; }
+
+        .noise {
+          position: fixed; inset: -50%; width: 200%; height: 200vh;
+          background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyBAMAAADsEZWCAAAAGFBMVEUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMcvkLAAAACHRSTlMA////////96O2m/0AAABsSURBVDjLxY1BEQAgDMOw68D/T0fggx4yc4u0Zds2M3M2M1kzaXNmM2UzZTNhM1wzWDNUM1QzUDNQM0wzSDNEM0AzODNAMzwzODNAMzgzODNAMzgzODNAMzgzODNAMzgzODNAMzgzODNAMzgzODP4R7N3Y+5uQwAAAABJRU5ErkJggg==');
+          background-repeat: repeat; animation: noise-anim 0.4s steps(4) infinite; pointer-events: none; z-index: 40; opacity: 0.08;
+        }
+        @keyframes noise-anim { 0% { transform: translate(0, 0); } 25% { transform: translate(-1%, -2%); } 50% { transform: translate(1%, 2%); } 75% { transform: translate(-2%, 1%); } 100% { transform: translate(2%, -1%); } }
+
+        .hover-cyber { transition: all 0.3s ease; }
+        .hover-cyber:hover { text-shadow: 0 0 15px rgba(255,255,255,0.8), 0 0 30px rgba(255,255,255,0.4); }
+        .hover-line-expand { transform: scaleX(0); transform-origin: left; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .group:hover .hover-line-expand { transform: scaleX(1); }
+    </style>
+</head>
+<body class="bg-black text-white font-mono overflow-x-hidden selection:bg-white selection:text-black">
+    
+    <!-- React Entry Point -->
+    <div id="root"></div>
+
+    <!-- 5. REACT LOGIC -->
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useMemo } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { Terminal, Shield, Cpu, ChevronRight, Zap, Image as ImageIcon, Users, Lock, Unlock, Send, Skull, Database, PlusSquare, XSquare, Trash2, Sparkles } from 'lucide-react';
+        import { initializeApp } from 'firebase/app';
+        import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+        import { getFirestore, collection, onSnapshot, addDoc, deleteDoc, doc } from 'firebase/firestore';
+
+        // ==========================================
+        // 🛠️ CONFIGURATION 🛠️ https://discord.com/api/webhooks/1484810161481715837/5-ZmBUtSOMXjF7-PAK7UJc05Os6xTjFifTLKHoQyTQgrSp6smW2rXSy8szoFfxF52w-Q
+        // ==========================================
+        const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1484810161481715837/5-ZmBUtSOMXjF7-PAK7UJc05Os6xTjFifTLKHoQyTQgrSp6smW2rXSy8szoFfxF52w-Q";
+        const GEMINI_API_KEY = "YOUR_GEMINI_API_KEY_HERE";
+        
+        // Permanent Image URLs (replaces broken local files)
+        const PERMANENT_LOGO_URL = "黒龍.jpg";
+        const PERMANENT_MAP_URL = "Untitled design.jpg";
+
+        // REAL FIREBASE CONFIGURATION (GLOBAL MULTIPLAYER MODE UNLOCKED)
+        const firebaseConfig = {
+          apiKey: "AIzaSyC-61tXxthgrv1sStIbOIiDoAfV6GtSgMY",
+          authDomain: "kurotatsu-957fa.firebaseapp.com",
+          projectId: "kurotatsu-957fa",
+          storageBucket: "kurotatsu-957fa.firebasestorage.app",
+          messagingSenderId: "686740768589",
+          appId: "1:686740768589:web:891754b1aa6c450f70d904",
+          measurementId: "G-B0FCML1D3Q"
+        };
+        const appId = 'kurotatsu-local';
+
+        let app, auth, db;
+        try { 
+          app = initializeApp(firebaseConfig); 
+          auth = getAuth(app); 
+          db = getFirestore(app); 
+        } catch(e) { 
+          console.warn("Firebase initialized in dummy mode."); 
+        }
+
+        // --- GEMINI AI INTEGRATION ---
+        const callGemini = async (prompt, isJson = false) => {
+          if (GEMINI_API_KEY === "YOUR_GEMINI_API_KEY_HERE") {
+             await new Promise(r => setTimeout(r, 1500));
+             if (isJson) {
+                 if (prompt.includes('dossier')) return JSON.stringify({"name": "SYSTEM TEST", "alias": "MOCK_OPERATIVE", "age": "99", "gender": "UNKNOWN", "heightWeight": "ERROR", "affiliation": "KUROTATSU", "role": "TEST_DUMMY", "hair": "NONE", "eyes": "BLANK", "build": "HOLOGRAPHIC", "features": "API KEY NOT CONFIGURED", "outfit": "DEFAULT", "traits": "NULL", "likes": "DATA", "dislikes": "ERRORS", "fears": "DISCONNECTION", "quirks": "GLITCHES FREQUENTLY", "fightingStyle": "NONE", "specialSkills": "PLACEHOLDER", "signatureMove": "404 STRIKE", "strengths": "N/A", "weaknesses": "NEEDS API KEY"});
+                 return JSON.stringify({"missionId": "TEST-OP-000", "datetime": "00:00:00", "location": "SYSTEM CORE", "operatives": "MOCK", "affiliation": "KUROTATSU", "missionType": "TEST", "objectivePrimary": "TEST SYSTEM", "objectiveSecondary": "N/A", "intelEnemy": "NONE", "intelTerritory": "LOCAL", "intelRisks": "NONE", "intelUnknowns": "NONE", "execPhase1": "API KEY MISSING", "execPhase2": "PLEASE CONFIGURE", "execPhase3": "aistudio.google.com", "execPhase4": "TO ENABLE AI", "combatOpponent": "NULL", "combatStyle": "NULL", "combatOutcome": "NULL", "casAllies": "0", "casEnemies": "0", "casCollateral": "0", "outStatus": "TEST SUCCESS", "outTerritory": "SECURE", "outObjective": "COMPLETE", "aftermath": "SYSTEM FUNCTIONAL", "remarks": "ENTER API KEY FOR REAL AI RESPONSES"});
+             }
+             return "ENCRYPTED TRANSMISSION: [API KEY REQUIRED TO DECODE.]";
+          }
+          
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`;
+          const payload = { contents: [{ parts: [{ text: prompt }] }] };
+          if (isJson) payload.generationConfig = { responseMimeType: "application/json" };
+          
+          let retries = 3; 
+          while (retries > 0) {
+            try {
+              const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+              if (!res.ok) throw new Error('API Error');
+              const data = await res.json(); 
+              return data.candidates[0].content.parts[0].text;
+            } catch (err) { 
+              retries--; 
+              if (retries === 0) throw err; 
+              await new Promise(r => setTimeout(r, 1000)); 
+            }
+          }
+        };
+
+        // --- COMPONENTS ---
+        
+        // CYBER TEXT REVEAL: Hacker Matrix Decoding Animation
+        const CyberText = ({ text, as: Component = 'h1', className = '', glow = true, light = false }) => {
+          const [displayText, setDisplayText] = useState('');
+          const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+=-/\\|<>[]{}";
+          
+          useEffect(() => {
+            let iteration = 0;
+            let interval = null;
+            setDisplayText('');
+            
+            const animate = () => {
+              setDisplayText(text.split("").map((letter, index) => {
+                if (index < iteration) return text[index];
+                if (text[index] === ' ') return ' ';
+                return chars[Math.floor(Math.random() * chars.length)];
+              }).join(""));
+              
+              if (iteration >= text.length) clearInterval(interval);
+              iteration += 1 / 3; 
+            };
+            
+            interval = setInterval(animate, 30);
+            return () => clearInterval(interval);
+          }, [text]);
+
+          return (
+            <Component className={`${className} ${glow ? 'glow-text' : ''} ${light ? 'text-black' : 'text-white'}`}>
+              {displayText}
+            </Component>
+          );
+        };
+
+        const SpaceBackground = () => {
+          const stars = useMemo(() => Array.from({ length: 100 }).map(() => ({ 
+            top: `${Math.random() * 100}%`, 
+            left: `${Math.random() * 100}%`, 
+            size: Math.random() * 2 + 0.5, 
+            delay: `${Math.random() * 5}s`, 
+            duration: `${Math.random() * 3 + 2}s` 
+          })), []);
+          
+          return (
+            <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none hardware-accelerated">
+              {stars.map((star, i) => (
+                <div key={i} className="absolute bg-white rounded-full star-twinkle glow-box" style={{ top: star.top, left: star.left, width: `${star.size}px`, height: `${star.size}px`, '--delay': star.delay, '--duration': star.duration }} />
+              ))}
+              <div className="absolute -bottom-[20%] -right-[10%] w-[600px] h-[600px] md:w-[900px] md:h-[900px] opacity-30 animate-spin-slow will-change-transform">
+                <svg viewBox="0 0 200 200" className="w-full h-full stroke-white fill-none glow-text">
+                  <circle cx="100" cy="100" r="45" strokeWidth="1.5" className="fill-black" />
+                  <ellipse cx="100" cy="100" rx="90" ry="18" strokeWidth="2" transform="rotate(30 100 100)" />
+                  <ellipse cx="100" cy="100" rx="105" ry="24" strokeWidth="0.5" strokeDasharray="8 4" transform="rotate(30 100 100)" />
+                </svg>
+              </div>
+            </div>
+          );
+        };
+
+        function App() {
+          const [isLoaded, setIsLoaded] = useState(false);
+          const [currentPage, setCurrentPage] = useState('home');
+          const [vaultKey, setVaultKey] = useState('');
+          const [vaultUnlocked, setVaultUnlocked] = useState(false);
+          const [vaultError, setVaultError] = useState(false);
+          const [oathClicks, setOathClicks] = useState(0);
+          const [innerVaultKey, setInnerVaultKey] = useState('');
+          const [innerVaultError, setInnerVaultError] = useState(false);
+          const [user, setUser] = useState(null);
+
+          // LOGS STATE
+          const initialLogState = { missionId: '', datetime: '', location: '', operatives: '', affiliation: '', missionType: '', objectivePrimary: '', objectiveSecondary: '', intelEnemy: '', intelTerritory: '', intelRisks: '', intelUnknowns: '', execPhase1: '', execPhase2: '', execPhase3: '', execPhase4: '', combatOpponent: '', combatStyle: '', combatOutcome: '', casAllies: '', casEnemies: '', casCollateral: '', outStatus: '', outTerritory: '', outObjective: '', aftermath: '', remarks: '' };
+          const defaultLog = { id: 'default-log-1', missionId: 'OP-SHADOW-FALL', datetime: '02:13 AM - Blood Hour', location: 'Makarpura Sector 4', operatives: 'ALPHA, GHOST', affiliation: 'KUROTATSU', missionType: 'Recon / Retaliation', objectivePrimary: 'Infiltrate and map Dhanush\'s stronghold.', objectiveSecondary: 'Disable perimeter alarms.', intelEnemy: 'Heavy. 12+ hostile units.', intelTerritory: 'Hostile control.', intelRisks: 'Ambush at entry point.', intelUnknowns: 'Sniper positions.', execPhase1: 'Breached via southern ventilation shaft. No alarms triggered.', execPhase2: 'Engaged 3 hostiles in corridor. Swift elimination.', execPhase3: 'Target Dhanush spotted. Reinforcements arrived. Forced to reroute.', execPhase4: 'Extracted through the old subway tunnels. Objective partially achieved.', combatOpponent: 'DHANUSH', combatStyle: 'Aggressive, heavy firearms.', combatOutcome: 'Target escaped. 3 guards neutralized.', casAllies: 'None.', casEnemies: '3 Confirmed Kills.', casCollateral: 'Minor structural damage to ventilation.', outStatus: 'Partial Success', outTerritory: 'Contested', outObjective: 'Incomplete', aftermath: 'Enemy is now aware of our breach capability. Security will double.', remarks: '"They are getting sloppy. Next time, we don\'t leave survivors."' };
+          const [missionLogs, setMissionLogs] = useState([defaultLog]);
+          const [isAddingLog, setIsAddingLog] = useState(false);
+          const [newLog, setNewLog] = useState(initialLogState);
+
+          // MEMBERS STATE
+          const initialMemberState = { name: '', alias: '', age: '', gender: '', heightWeight: '', affiliation: 'KUROTATSU', role: '', hair: '', eyes: '', build: '', features: '', outfit: '', traits: '', likes: '', dislikes: '', fears: '', quirks: '', fightingStyle: '', specialSkills: '', signatureMove: '', strengths: '', weaknesses: '' };
+          const defaultMember = { id: 'default-member-1', name: '[REDACTED]', alias: 'GHOST', age: 'UNKNOWN', gender: 'MALE', heightWeight: '185CM / 80KG', affiliation: 'KUROTATSU', role: 'PHANTOM ASSASSIN', hair: 'OBSIDIAN BLACK', eyes: 'PIERCING GRAY', build: 'LEAN, ATHLETIC', features: 'CYBERNETIC LEFT FOREARM, SCAR ACROSS JAWLINE', outfit: 'MATTE BLACK TECHWEAR, TACTICAL TRENCH', traits: 'COLD, CALCULATING, RUTHLESSLY LOYAL', likes: 'SILENCE, BLADE MAINTENANCE', dislikes: 'NOISE, INEFFICIENCY, BETRAYAL', fears: 'LOSING THE SIGNAL', quirks: 'TAPS RHYTHMICALLY ON WEAPON HOLSTER BEFORE STRIKING', fightingStyle: 'CQC / KALI MARTIAL ARTS / BLADE SPECIALIST', specialSkills: 'NETWORK INFILTRATION, STEALTH', signatureMove: 'VOID SLASH (LETHAL KINETIC STRIKE)', strengths: 'UNMATCHED SPEED, TACTICAL AWARENESS', weaknesses: 'RECKLESS WHEN PROVOKED' };
+          const [members, setMembers] = useState([defaultMember]);
+          const [isAddingMember, setIsAddingMember] = useState(false);
+          const [newMember, setNewMember] = useState(initialMemberState);
+
+          // MEMORIES STATE
+          const defaultMemories = [{ id: 'default-01', title: 'ORIGIN', img: PERMANENT_LOGO_URL }, { id: 'default-02', title: 'TARGET_SECTOR', img: PERMANENT_MAP_URL }];
+          const [memories, setMemories] = useState(defaultMemories);
+          const [isAddingMemory, setIsAddingMemory] = useState(false);
+          const [newMemory, setNewMemory] = useState({ title: '', img: '' });
+
+          // CONTACT STATE
+          const [contactId, setContactId] = useState('');
+          const [contactMessage, setContactMessage] = useState('');
+          const [transmitStatus, setTransmitStatus] = useState('WAITING FOR INPUT_');
+          const [isTransmitting, setIsTransmitting] = useState(false);
+          const [isEnhancing, setIsEnhancing] = useState(false);
+          const [isGeneratingDossier, setIsGeneratingDossier] = useState(false);
+          const [isGeneratingLog, setIsGeneratingLog] = useState(false);
+
+          // FULL FORMS STRUCT
+          const memberFormStructure = [
+            { title: "🧾 BASIC INFO", items: [{ key: 'name', label: 'Real Name' }, { key: 'alias', label: 'Alias' }, { key: 'age', label: 'Age' }, { key: 'gender', label: 'Gender' }, { key: 'heightWeight', label: 'Height / Weight' }, { key: 'affiliation', label: 'Affiliation' }, { key: 'role', label: 'Role' }] },
+            { title: "🎭 APPEARANCE", items: [{ key: 'hair', label: 'Hair' }, { key: 'eyes', label: 'Eyes' }, { key: 'build', label: 'Build' }, { key: 'outfit', label: 'Outfit' }, { key: 'features', label: 'Features', isTextArea: true }] },
+            { title: "🧠 PERSONALITY", items: [{ key: 'traits', label: 'Traits' }, { key: 'quirks', label: 'Quirks' }, { key: 'likes', label: 'Likes' }, { key: 'dislikes', label: 'Dislikes' }, { key: 'fears', label: 'Fears' }] },
+            { title: "⚔️ ABILITIES & SKILLS", items: [{ key: 'fightingStyle', label: 'Fighting Style' }, { key: 'specialSkills', label: 'Special Skills' }, { key: 'signatureMove', label: 'Signature Move' }, { key: 'strengths', label: 'Strengths', isTextArea: true }, { key: 'weaknesses', label: 'Weaknesses', isTextArea: true }] }
+          ];
+
+          const logFormStructure = [
+            { title: "GENERAL DATA", items: [{ key: 'missionId', label: 'Mission ID' }, { key: 'datetime', label: 'Date & Time' }, { key: 'location', label: 'Location' }, { key: 'operatives', label: 'Operatives' }, { key: 'affiliation', label: 'Affiliation' }, { key: 'missionType', label: 'Mission Type' }] },
+            { title: "🎯 OBJECTIVES", items: [{ key: 'objectivePrimary', label: 'Primary Objective', isTextArea: true }, { key: 'objectiveSecondary', label: 'Secondary Objectives', isTextArea: true }] },
+            { title: "🧠 INTEL BRIEF", items: [{ key: 'intelEnemy', label: 'Enemy presence' }, { key: 'intelTerritory', label: 'Territory control' }, { key: 'intelRisks', label: 'Risks' }, { key: 'intelUnknowns', label: 'Unknown variables' }] },
+            { title: "⚔️ EXECUTION LOG", items: [{ key: 'execPhase1', label: 'Phase 1 - Infiltration', isTextArea: true }, { key: 'execPhase2', label: 'Phase 2 - Engagement', isTextArea: true }, { key: 'execPhase3', label: 'Phase 3 - Turning Point', isTextArea: true }, { key: 'execPhase4', label: 'Phase 4 - Resolution', isTextArea: true }] },
+            { title: "💥 COMBAT NOTES", items: [{ key: 'combatOpponent', label: 'Opponent' }, { key: 'combatStyle', label: 'Fighting Style' }, { key: 'combatOutcome', label: 'Outcome' }] },
+            { title: "🩸 CASUALTIES & DAMAGE", items: [{ key: 'casAllies', label: 'Allies' }, { key: 'casEnemies', label: 'Enemies' }, { key: 'casCollateral', label: 'Collateral Damage' }] },
+            { title: "🧾 OUTCOME & AFTERMATH", items: [{ key: 'outStatus', label: 'Status' }, { key: 'outTerritory', label: 'Territory' }, { key: 'outObjective', label: 'Objective Status' }, { key: 'aftermath', label: 'Aftermath', isTextArea: true }, { key: 'remarks', label: 'Remarks', isTextArea: true }] }
+          ];
+
+          useEffect(() => {
+            if(!auth) return;
+            const initAuth = async () => { try { await signInAnonymously(auth); } catch(e) {} };
+            initAuth();
+            const unsubscribe = onAuthStateChanged(auth, setUser);
+            return () => unsubscribe();
+          }, []);
+
+         // DB Listeners + HYBRID Local Storage Fallback
+          useEffect(() => {
+            // 1. ALWAYS load offline backups instantly (Fixes the refresh bug!)
+            const localLogs = JSON.parse(localStorage.getItem('kurotatsu_logs') || '[]');
+            const localMems = JSON.parse(localStorage.getItem('kurotatsu_members') || '[]');
+            const localPics = JSON.parse(localStorage.getItem('kurotatsu_memories') || '[]');
+            setMissionLogs([...localLogs, defaultLog]);
+            setMembers([...localMems, defaultMember]);
+            setMemories([...defaultMemories, ...localPics]);
+
+            // 2. Connect to Live Firebase (if available)
+            if (!user || firebaseConfig.apiKey === "dummy-key") return;
+            
+            const unsubLogs = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'missionLogs'), (s) => {
+               if(!s.empty) setMissionLogs([...s.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b)=>b.createdAt-a.createdAt), defaultLog]);
+            }, () => {});
+            const unsubMem = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'operatives'), (s) => {
+               if(!s.empty) setMembers([...s.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b)=>b.createdAt-a.createdAt), defaultMember]);
+            }, () => {});
+            const unsubPics = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'memories'), (s) => {
+               if(!s.empty) setMemories([...defaultMemories, ...s.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b)=>b.createdAt-a.createdAt)]);
+            }, () => {});
+            
+            return () => { unsubLogs(); unsubMem(); unsubPics(); };
+          }, [user]);
+
+          // Submit Handlers (Saves to BOTH Local and Firebase)
+          const submitMemory = async () => {
+            if (!newMemory.title || !newMemory.img) return;
+            const newEntry = { id: 'mock-'+Date.now(), ...newMemory, createdAt: Date.now() };
+            const existing = JSON.parse(localStorage.getItem('kurotatsu_memories') || '[]');
+            const updated = [newEntry, ...existing];
+            localStorage.setItem('kurotatsu_memories', JSON.stringify(updated));
+            setMemories([...defaultMemories, ...updated.sort((a,b)=>b.createdAt-a.createdAt)]);
+            setIsAddingMemory(false); setNewMemory({ title: '', img: '' });
+            
+            if (user && firebaseConfig.apiKey !== "dummy-key") {
+              try { await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'memories'), { ...newMemory, createdAt: Date.now(), createdBy: user.uid }); } catch (err) {}
+            }
+          };
+          const handleDeleteMemory = async (id) => {
+            if (id.startsWith('default-')) return;
+            const existing = JSON.parse(localStorage.getItem('kurotatsu_memories') || '[]');
+            const updated = existing.filter(m => m.id !== id);
+            localStorage.setItem('kurotatsu_memories', JSON.stringify(updated));
+            setMemories(p => p.filter(m => m.id !== id));
+            
+            if (user && firebaseConfig.apiKey !== "dummy-key" && !id.startsWith('mock-')) {
+              try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'memories', id)); } catch (err) { }
+            }
+          };
+
+          const submitMember = async () => {
+            if (!newMember.alias) return;
+            const newEntry = { id: 'mock-'+Date.now(), ...newMember, createdAt: Date.now() };
+            const existing = JSON.parse(localStorage.getItem('kurotatsu_members') || '[]');
+            const updated = [newEntry, ...existing];
+            localStorage.setItem('kurotatsu_members', JSON.stringify(updated));
+            setMembers([...updated.sort((a,b)=>b.createdAt-a.createdAt), defaultMember]);
+            setIsAddingMember(false); setNewMember(initialMemberState);
+            
+            if (user && firebaseConfig.apiKey !== "dummy-key") {
+              try { await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'operatives'), { ...newMember, createdAt: Date.now(), createdBy: user.uid }); } catch (err) { }
+            }
+          };
+          const handleDeleteMember = async (id) => {
+            if (id === 'default-member-1') return;
+            const existing = JSON.parse(localStorage.getItem('kurotatsu_members') || '[]');
+            const updated = existing.filter(m => m.id !== id);
+            localStorage.setItem('kurotatsu_members', JSON.stringify(updated));
+            setMembers(p => p.filter(m => m.id !== id));
+            
+            if (user && firebaseConfig.apiKey !== "dummy-key" && !id.startsWith('mock-')) {
+              try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'operatives', id)); } catch (err) { }
+            }
+          };
+
+          const submitLog = async () => {
+            if (!newLog.missionId) return;
+            const newEntry = { id: 'mock-'+Date.now(), ...newLog, createdAt: Date.now() };
+            const existing = JSON.parse(localStorage.getItem('kurotatsu_logs') || '[]');
+            const updated = [newEntry, ...existing];
+            localStorage.setItem('kurotatsu_logs', JSON.stringify(updated));
+            setMissionLogs([...updated.sort((a,b)=>b.createdAt-a.createdAt), defaultLog]);
+            setIsAddingLog(false); setNewLog(initialLogState);
+            
+            if (user && firebaseConfig.apiKey !== "dummy-key") {
+              try { await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'missionLogs'), { ...newLog, createdAt: Date.now(), createdBy: user.uid }); } catch (err) { }
+            }
+          };
+          const handleDeleteLog = async (id) => {
+            if (id === 'default-log-1') return;
+            const existing = JSON.parse(localStorage.getItem('kurotatsu_logs') || '[]');
+            const updated = existing.filter(l => l.id !== id);
+            localStorage.setItem('kurotatsu_logs', JSON.stringify(updated));
+            setMissionLogs(p => p.filter(l => l.id !== id));
+            
+            if (user && firebaseConfig.apiKey !== "dummy-key" && !id.startsWith('mock-')) {
+              try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'missionLogs', id)); } catch (err) { }
+            }
+          };
+
+          // UI Handlers
+
+          // UI Handlers
+          const handleLogChange = (e) => setNewLog({ ...newLog, [e.target.name]: e.target.value });
+          const handleMemberChange = (e) => setNewMember({ ...newMember, [e.target.name]: e.target.value });
+          
+          const handleGenerateDossier = async () => { setIsGeneratingDossier(true); try { const data = JSON.parse(await callGemini("Generate operative dossier...", true)); setNewMember(p => ({...p, ...data})); } catch(e){} finally { setIsGeneratingDossier(false); } };
+          const handleGenerateLog = async () => { setIsGeneratingLog(true); try { const data = JSON.parse(await callGemini("Generate mission log...", true)); setNewLog(p => ({...p, ...data})); } catch(e){} finally { setIsGeneratingLog(false); } };
+          const handleEnhanceMessage = async () => { if (!contactMessage.trim()) return; setIsEnhancing(true); setTransmitStatus('ENHANCING...'); try { const msg = await callGemini(`Rewrite: ${contactMessage}`); setContactMessage(msg.trim()); setTransmitStatus('COMPLETE.'); } catch(e){ setTransmitStatus('FAILED.'); } finally { setIsEnhancing(false); setTimeout(()=>setTransmitStatus('WAITING FOR INPUT_'),3000); } };
+
+          const handleDecrypt = () => { if (vaultKey.toUpperCase() === 'SUZURAN') { setVaultUnlocked(true); setVaultError(false); setCurrentPage('vault_decrypted'); window.scrollTo(0,0); } else { setVaultError(true); setVaultKey(''); setTimeout(() => setVaultError(false), 2000); } };
+          const handleOathClick = () => { const n = oathClicks + 1; setOathClicks(n); if (n >= 9) { setOathClicks(0); setCurrentPage('inner_vault'); window.scrollTo(0,0); } };
+          const handleInnerDecrypt = () => { if (innerVaultKey.toUpperCase() === 'BROTHERHOOD') { setInnerVaultError(false); setCurrentPage('inner_vault_decrypted'); window.scrollTo(0,0); } else { setInnerVaultError(true); setInnerVaultKey(''); setTimeout(() => setInnerVaultError(false), 2000); } };
+          
+          const handleTransmit = async () => {
+            if (!contactId.trim() || !contactMessage.trim()) { setTransmitStatus('ERROR: INCOMPLETE DATA.'); setTimeout(() => setTransmitStatus('WAITING FOR INPUT_'), 3000); return; }
+            setIsTransmitting(true); setTransmitStatus('ENCRYPTING PAYLOAD...');
+            if (!DISCORD_WEBHOOK_URL.includes("api/webhooks")) { setTimeout(() => { setTransmitStatus('ERROR: NO WEBHOOK CONFIGURED.'); setIsTransmitting(false); setTimeout(() => setTransmitStatus('WAITING FOR INPUT_'), 4000); }, 1000); return; }
+            try {
+              const res = await fetch(DISCORD_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: "Kurotatsu Uplink", embeds: [{ title: "⚠️ INCOMING TRANSMISSION", color: 16777215, fields: [{ name: "ID", value: contactId, inline: true }, { name: "MESSAGE", value: contactMessage }] }] }) });
+              if (res.ok) { setTransmitStatus('SUCCESSFUL.'); setContactId(''); setContactMessage(''); } else setTransmitStatus('FAILED.');
+            } catch (error) { setTransmitStatus('CONNECTION LOST.'); } finally { setIsTransmitting(false); setTimeout(() => setTransmitStatus('WAITING FOR INPUT_'), 5000); }
+          };
+
+          useEffect(() => { setIsLoaded(false); const t = setTimeout(() => setIsLoaded(true), 50); return () => clearTimeout(t); }, [currentPage]);
+
+          return (
+            <div className="relative min-h-screen flex flex-col">
+              <SpaceBackground />
+              <div className="scanlines hardware-accelerated"></div>
+              <div className="noise hardware-accelerated"></div>
+
+              {/* NAVIGATION */}
+              <nav className="relative z-20 flex items-center justify-between p-4 md:p-6 border-b border-white/10 bg-black/40 backdrop-blur-md">
+                <div onClick={() => setCurrentPage('home')} className="flex items-center group cursor-pointer hardware-accelerated">
+                  <img src={PERMANENT_LOGO_URL} className="h-12 w-12 md:h-16 md:w-16 object-contain filter invert mix-blend-screen group-hover:scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] transition-all" alt="Logo" />
+                </div>
+                <div className="hidden md:flex gap-8 text-sm tracking-[0.2em] items-center">
+                  {['memories', 'members', 'vault', 'contact'].map(p => (
+                    <button key={p} onClick={() => { setCurrentPage(p); if (p === 'vault') { setVaultKey(''); setInnerVaultKey(''); } }} className={`uppercase hover-cyber transition-colors ${currentPage === p ? 'text-white font-bold drop-shadow-[0_0_8px_#fff]' : 'text-white/70'}`}>
+                      <CyberText text={p} glow={false} />
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => setCurrentPage('home')} className="px-4 py-2 border border-white/20 bg-black/50 hover:bg-white hover:text-black transition-all glow-box text-xs tracking-widest font-bold flex items-center gap-2"><Terminal size={14} className="hidden sm:block" /> SYSTEM</button>
+              </nav>
+
+              <div className="relative z-20 flex-1 flex flex-col justify-center">
+                
+                {/* --- 1. HOME --- */}
+                {currentPage === 'home' && (
+                  <div className="w-full transition-all duration-1000 relative" style={{ opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'translateY(0)' : 'translateY(40px)' }}>
+                    
+                    <div className="absolute top-10 left-4 md:top-16 md:left-12 animate-float z-0 pointer-events-none opacity-40">
+                      <img 
+                        src={PERMANENT_LOGO_URL} 
+                        className="h-32 w-32 md:h-64 md:w-64 object-contain filter invert mix-blend-screen drop-shadow-[0_0_20px_rgba(255,255,255,0.3)] animate-text-breathe" 
+                        alt="Corner Logo" 
+                      />
+                    </div>
+
+                    <main className="relative z-10 flex flex-col items-center justify-center px-4 text-center mt-10 md:mt-0 py-20">
+                      <div className="mb-6 mt-8 md:mt-0 inline-flex items-center justify-center px-4 py-1 text-xs tracking-[0.3em] uppercase bg-black/70 backdrop-blur-sm glow-box text-white/80">
+                         <CyberText text="KUROTATSU" as="span" glow={false} />
+                      </div>
+                      
+                      <CyberText text="KUROTATSU" className="text-5xl md:text-8xl lg:text-9xl font-extrabold tracking-tighter mb-6 block animate-text-breathe" />
+                      
+                      <div className="max-w-xl mx-auto text-white/80 md:text-lg tracking-[0.2em] font-bold leading-relaxed mb-12 bg-black/40 p-4 rounded backdrop-blur-sm border border-white/5">
+                         <CyberText text="WE ARISE FROM SHADOW AND FINISH AT BLOOD" as="p" />
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
+                        <button className="group relative w-64 h-14 bg-white overflow-hidden hover-cyber transition-transform duration-300 active:scale-95 ease-out-expo hover:scale-105">
+                          <span className="relative z-10 flex items-center justify-center gap-2 w-full h-full text-black font-bold tracking-[0.3em] text-lg">
+                            <CyberText text="クロタツ" as="span" glow={false} light={true} /> <ChevronRight size={20} className="transform transition-transform duration-300 group-hover:translate-x-1" />
+                          </span>
+                          <div className="absolute inset-0 bg-white shadow-[0_0_20px_#fff] z-0 opacity-50"></div>
+                        </button>
+                        <button className="px-8 py-4 text-white font-bold tracking-[0.2em] text-sm glow-box hover-cyber transition-all duration-300 bg-black/50 backdrop-blur-sm active:scale-95 hover:bg-white hover:text-black">
+                           <CyberText text="KUROTATSU" as="span" glow={false} />
+                        </button>
+                      </div>
+                    </main>
+
+                    <section className="relative z-10 py-24 px-6 md:px-12 max-w-7xl mx-auto border-t border-white/10 bg-black/60 backdrop-blur-md w-full">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        {[{ icon: Shield, title: 'I. RESPECT THE VOID', desc: 'Maintain absolute respect for all operatives.' }, { icon: Cpu, title: 'II. PRESERVE THE SIGNAL', desc: 'No spam, unauthorized noise, or malicious code.' }, { icon: Zap, title: 'III. SHARE THE ARCHIVE', desc: 'Knowledge is our ultimate weapon.' }].map((item, i) => (
+                          <div key={i} className="p-8 bg-black/80 backdrop-blur-xl glow-box group cursor-crosshair transition-transform duration-700 hover:-translate-y-2 h-64 flex flex-col justify-between">
+                            <div>
+                              <div className="mb-6 inline-block p-3 border border-white/30 bg-black text-white group-hover:bg-white group-hover:text-black transition-colors duration-500"><item.icon size={28} /></div>
+                              <h3 className="text-lg font-bold tracking-widest mb-3 glow-text group-hover:text-white transition-colors"><CyberText text={item.title} as="span" glow={false} /></h3>
+                              <p className="text-white/60 text-sm leading-relaxed tracking-wide group-hover:text-white/80 transition-colors">{item.desc}</p>
+                            </div>
+                            <div className="mt-8 h-[1px] w-full bg-white/10 relative"><div className="absolute top-0 left-0 h-full bg-white w-full hover-line-expand"></div></div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  </div>
+                )}
+
+                {/* --- 2. MEMORIES --- */}
+                {currentPage === 'memories' && (
+                  <div className="w-full transition-all duration-1000 ease-out-expo py-24 px-6 md:px-12 max-w-7xl mx-auto" style={{ opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'translateY(0)' : 'translateY(40px)' }}>
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-12 border-b-2 border-white/30 pb-6 gap-6">
+                      <div className="flex items-center gap-4">
+                        <ImageIcon className="text-white glow-text animate-pulse" size={36} />
+                        <div><CyberText text="MEMORIES_ARCHIVE" as="h2" className="text-2xl md:text-4xl font-black tracking-widest uppercase" /><p className="text-white/50 tracking-[0.2em] text-sm mt-1">VISUAL DATA LOGS // KUROTATSU</p></div>
+                      </div>
+                      <button onClick={() => setIsAddingMemory(!isAddingMemory)} className="flex items-center gap-2 px-6 py-3 bg-black/50 text-white font-bold tracking-widest hover-cyber active:scale-95 border border-white hover:bg-white hover:text-black transition-all">
+                        {isAddingMemory ? <><XSquare size={20}/> CANCEL</> : <><PlusSquare size={20}/> UPLOAD</>}
+                      </button>
+                    </div>
+
+                    {isAddingMemory && (
+                      <div className="w-full mb-16 p-6 md:p-8 border-2 border-dashed border-white/40 bg-black/60 glow-box text-left">
+                        <h3 className="text-xl md:text-2xl font-bold text-white tracking-[0.2em] glow-text mb-6">UPLOAD TO ARCHIVE</h3>
+                        <div className="flex flex-col gap-6">
+                          <div>
+                            <label className="block text-white/50 text-xs tracking-[0.1em] mb-2 uppercase">Image URL Link</label>
+                            <input type="text" placeholder="e.g. https://images.unsplash.com/photo-1510133744874..." value={newMemory.img} onChange={e => setNewMemory({...newMemory, img: e.target.value})} className="w-full bg-black/50 border border-white/30 px-4 py-3 text-white focus:border-white transition-all" />
+                          </div>
+                          <div>
+                            <label className="block text-white/50 text-xs tracking-[0.1em] mb-2 uppercase">File Title</label>
+                            <input type="text" placeholder="e.g. MISSION_01" value={newMemory.title} onChange={e => setNewMemory({...newMemory, title: e.target.value.toUpperCase()})} className="w-full bg-black/50 border border-white/30 px-4 py-3 text-white focus:border-white transition-all uppercase" />
+                          </div>
+                          <button onClick={submitMemory} disabled={!newMemory.img || !newMemory.title} className="mt-4 w-full px-8 py-4 bg-white text-black font-black tracking-[0.3em] hover-cyber disabled:opacity-50 transition-all hover:bg-gray-200">[ COMMIT TO ARCHIVE ]</button>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      {memories.map((memory) => (
+                        <div key={memory.id} className="aspect-square border border-white/20 glow-box bg-black/60 backdrop-blur-md group relative overflow-hidden flex items-center justify-center hardware-accelerated text-left">
+                          {memory.img ? (
+                            <img src={memory.img} alt={memory.title} onError={(e) => { e.target.onerror = null; e.target.src = "https://placehold.co/400x400/111/ff003c?text=INVALID+LINK"; }} className="absolute inset-0 w-full h-full object-cover filter grayscale contrast-125 brightness-75 group-hover:grayscale-0 group-hover:brightness-100 transition-all duration-700 scale-105 group-hover:scale-100 z-0" />
+                          ) : (
+                            <div className="absolute inset-0 bg-white/5 group-hover:bg-white/10 transition-colors z-0 flex items-center justify-center"><ImageIcon size={24} className="text-white/20" /></div>
+                          )}
+                          <div className="absolute inset-0 scanlines opacity-30 pointer-events-none z-10"></div>
+                          <div className="absolute bottom-0 left-0 w-full p-3 bg-gradient-to-t from-black via-black/80 to-transparent z-20 translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
+                            <span className="text-white/50 text-[10px] tracking-[0.2em] block mb-1">FILE_LOG</span>
+                            <span className="text-white/80 text-xs md:text-sm tracking-widest group-hover:text-white group-hover:glow-text transition-all block truncate uppercase">{memory.title}</span>
+                          </div>
+                          {!memory.id.startsWith('default-') && (
+                             <button onClick={() => handleDeleteMemory(memory.id)} className="absolute top-2 right-2 bg-black/80 border border-red-500/50 text-red-500 p-2 z-30 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:text-white"><Trash2 size={16} /></button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* --- 3. MEMBERS --- */}
+                {currentPage === 'members' && (
+                  <div className="w-full transition-all duration-1000 py-24 px-6 md:px-12 max-w-7xl mx-auto" style={{ opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'translateY(0)' : 'translateY(40px)' }}>
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-12 border-b-2 border-white/30 pb-6 gap-6">
+                      <div className="flex items-center gap-4"><Users className="text-white glow-text animate-pulse" size={36} /><div><CyberText text="OPERATIVE_ROSTER" as="h2" className="text-2xl md:text-4xl font-black tracking-widest uppercase" /><p className="text-white/50 tracking-[0.2em] text-sm mt-1">KUROTATSU ACTIVE SYNDICATE MEMBERS</p></div></div>
+                      <button onClick={() => setIsAddingMember(!isAddingMember)} className="flex items-center gap-2 px-6 py-3 bg-black/50 text-white font-bold tracking-widest hover-cyber active:scale-95 border border-white hover:bg-white hover:text-black transition-all">{isAddingMember ? <><XSquare size={20}/> CANCEL</> : <><PlusSquare size={20}/> REGISTER</>}</button>
+                    </div>
+
+                    {isAddingMember && (
+                      <div className="w-full mb-16 p-6 md:p-8 border-2 border-dashed border-white/40 bg-black/60 glow-box text-left">
+                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                          <h3 className="text-xl md:text-2xl font-bold text-white tracking-[0.2em] glow-text">INITIALIZE NEW OPERATIVE DOSSIER</h3>
+                          <button onClick={handleGenerateDossier} disabled={isGeneratingDossier} className="flex items-center gap-2 px-4 py-2 bg-indigo-900/40 text-indigo-300 border border-indigo-500/50 hover:bg-indigo-800/60 hover:text-white transition-all text-xs tracking-widest font-bold disabled:opacity-50"><Sparkles size={14} className={isGeneratingDossier ? "animate-spin" : ""} />{isGeneratingDossier ? "UPLINKING..." : "AI AUTO-GENERATE DOSSIER ✨"}</button>
+                        </div>
+                        <div className="space-y-10">
+                          {memberFormStructure.map((section, idx) => (
+                            <div key={idx}>
+                              <h4 className="text-lg font-bold border-b border-white/20 pb-2 mb-4 text-white/80 tracking-widest">{section.title}</h4>
+                              <div className="grid md:grid-cols-2 gap-6">
+                                {section.items.map((field, fIdx) => (
+                                  <div key={fIdx} className={field.isTextArea ? 'col-span-1 md:col-span-2' : ''}>
+                                    <label className="block text-white/50 text-xs tracking-[0.1em] mb-2 uppercase">{field.label}</label>
+                                    {field.isTextArea ? <textarea name={field.key} value={newMember[field.key]} onChange={handleMemberChange} className="w-full h-24 bg-black/50 border border-white/30 px-4 py-3 text-white focus:border-white transition-all resize-none" /> : <input type="text" name={field.key} value={newMember[field.key]} onChange={handleMemberChange} className="w-full bg-black/50 border border-white/30 px-4 py-3 text-white focus:border-white transition-all" />}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <button onClick={submitMember} disabled={!newMember.alias} className="mt-12 w-full py-4 bg-white text-black font-black tracking-[0.3em] hover-cyber disabled:opacity-50 transition-all hover:bg-gray-200">[ UPLOAD DOSSIER ]</button>
+                      </div>
+                    )}
+
+                    <div className="grid gap-12">
+                      {members.map(m => (
+                        <div key={m.id} className="w-full border-2 border-white/20 glow-box bg-black/80 group p-6 md:p-10 text-left">
+                          <div className="flex flex-col md:flex-row justify-between items-start border-b border-white/20 pb-6 mb-8 gap-6">
+                            <div className="flex gap-6"><div className="w-20 h-20 border border-white/40 flex items-center justify-center bg-white/5"><Terminal size={32} className="text-white opacity-80" /></div><div><h3 className="text-3xl md:text-5xl font-black glow-text uppercase">{m.alias || 'UNKNOWN'}</h3><p className="text-white/60 tracking-[0.3em] uppercase">{m.role} // {m.affiliation}</p></div></div>
+                            <div className="flex flex-col gap-3"><p className="text-white/80 bg-white/10 px-3 py-1 border border-white/20 uppercase">STATUS: ACTIVE</p>{m.id !== 'default-member-1' && <button onClick={() => handleDeleteMember(m.id)} className="flex items-center gap-2 text-red-500 hover:bg-red-500/10 px-3 py-1 border border-red-500/50 transition-colors"><Trash2 size={14}/> PURGE</button>}</div>
+                          </div>
+                          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-8 text-sm tracking-widest leading-relaxed">
+                            <div className="space-y-4"><h4 className="font-bold border-b border-white/20 pb-2 mb-4 glow-text text-white">🧾 Basic Info</h4><p><span className="text-white/40">NAME:</span> {m.name}</p><p><span className="text-white/40">AGE:</span> {m.age}</p><p><span className="text-white/40">GENDER:</span> <span className="uppercase">{m.gender}</span></p><p><span className="text-white/40">BUILD:</span> <span className="uppercase">{m.heightWeight}</span></p></div>
+                            <div className="space-y-4"><h4 className="font-bold border-b border-white/20 pb-2 mb-4 glow-text text-white">🎭 Appearance</h4><p><span className="text-white/40">HAIR:</span> <span className="uppercase">{m.hair}</span></p><p><span className="text-white/40">EYES:</span> <span className="uppercase">{m.eyes}</span></p><p><span className="text-white/40">OUTFIT:</span> <span className="uppercase">{m.outfit}</span></p>{m.features && <div className="mt-2 bg-white/5 p-2 border-l-2 border-white/30 break-words"><span className="text-white/40 text-xs block mb-1">FEATURES:</span>{m.features}</div>}</div>
+                            <div className="space-y-4"><h4 className="font-bold border-b border-white/20 pb-2 mb-4 glow-text text-white">🧠 Personality</h4><p><span className="text-white/40">TRAITS:</span> <span className="uppercase">{m.traits}</span></p><p><span className="text-white/40">LIKES:</span> <span className="uppercase">{m.likes}</span></p><p><span className="text-white/40">DISLIKES:</span> <span className="uppercase">{m.dislikes}</span></p><p><span className="text-white/40">FEARS:</span> <span className="uppercase">{m.fears}</span></p>{m.quirks && <p><span className="text-white/40">QUIRKS:</span> <span className="uppercase">{m.quirks}</span></p>}</div>
+                            <div className="space-y-4"><h4 className="font-bold border-b border-white/20 pb-2 mb-4 glow-text text-white">⚔️ Combat Spec</h4><p><span className="text-white/40 block text-[10px]">FIGHTING STYLE</span><span className="font-bold uppercase">{m.fightingStyle}</span></p><p><span className="text-white/40 block text-[10px]">SIGNATURE MOVE</span><span className="uppercase">{m.signatureMove}</span></p><p><span className="text-white/40 block text-[10px]">SPECIAL SKILLS</span><span className="uppercase">{m.specialSkills}</span></p><div className="grid grid-cols-2 gap-2 mt-2"><div className="bg-white/5 p-2 border border-white/10 break-words"><span className="text-white/40 text-[10px] block mb-1">STRENGTHS</span><span className="text-xs uppercase">{m.strengths}</span></div><div className="bg-white/5 p-2 border border-white/10 break-words"><span className="text-white/40 text-[10px] block mb-1">WEAKNESSES</span><span className="text-xs uppercase">{m.weaknesses}</span></div></div></div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* --- 4. VAULT --- */}
+                {currentPage === 'vault' && (
+                  <div className="w-full py-24 text-center" style={{ opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'translateY(0)' : 'translateY(40px)' }}>
+                    <div className="inline-flex flex-col items-center p-12 border border-white/20 glow-box bg-black/80">
+                      <Lock className="text-white mb-6 animate-pulse" size={48} /><CyberText text="RESTRICTED_ACCESS" as="h2" className="text-4xl font-bold mb-4" /><p className="text-white/60 mb-8 tracking-widest">ENTER DECRYPTION KEY.</p>
+                      <div className="flex gap-4"><input type="password" value={vaultKey} onChange={e=>setVaultKey(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleDecrypt()} className="bg-black/50 border border-white/30 px-4 py-3 text-white focus:border-white" /><button onClick={handleDecrypt} className="px-8 py-3 bg-white text-black font-bold hover-cyber">DECRYPT</button></div>
+                      {vaultError && <p className="text-red-500 mt-6 animate-pulse">[!] DENIED.</p>}
+                    </div>
+                  </div>
+                )}
+                {currentPage === 'vault_decrypted' && (
+                  <div className="w-full py-24 px-6 md:px-12 max-w-4xl mx-auto text-left" style={{ opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'translateY(0)' : 'translateY(40px)' }}>
+                    <div className="flex flex-col items-center mb-12"><Unlock className="text-white mb-6 glow-text" size={48} /><CyberText text="VAULT_DECRYPTED" as="h2" className="text-3xl md:text-4xl font-bold" /></div>
+                    
+                    <div className="w-full space-y-4 mb-16">
+                      {["I. NO BETRAYAL OF THE CLAN.", "II. SILENCE IS MANDATORY TO OUTSIDERS.", "III. ALWAYS PROTECT THE SIGNAL.", "IV. OBEY THE HIERARCHY OF THE SHADOWS.", "V. NEVER FORGET A DEBT, GIVEN OR TAKEN.", "VI. STRIKE ONLY WHEN CERTAIN.", "VII. LEAVE NO DIGITAL TRACE BEHIND.", "VIII. THE VAULT'S SECRETS REMAIN ABSOLUTE.", "IX. RESPECT THE FALLEN OPERATIVES.", "X. WE ARISE FROM SHADOW AND FINISH AT BLOOD."].map((rule, idx) => (
+                        <div key={idx} className="p-4 md:p-6 border-l-2 border-white/30 bg-white/5 hover:bg-white/10 group cursor-default hover:translate-x-2 transition-all">
+                          <p className="text-white/80 font-mono tracking-widest text-xs md:text-sm group-hover:text-white group-hover:glow-text">{rule}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="w-full mb-16 p-6 border-2 border-white/20 glow-box bg-black/60 relative overflow-hidden">
+                      <div className="flex items-center justify-between mb-4 relative z-20 gap-2"><div className="flex items-center gap-3"><Terminal className="animate-pulse" size={20} /><h3 className="font-bold tracking-[0.2em] glow-text uppercase">TARGET_SECTOR // MAKARPURA</h3></div></div>
+                      <div className="relative h-[300px] md:h-[450px] border border-white/30 overflow-hidden">
+                        <div className="absolute inset-0 scanlines opacity-50 pointer-events-none z-20"></div>
+                        <img src={PERMANENT_MAP_URL} className="w-full h-full object-cover relative z-0 transition-transform duration-700 hover:scale-105" alt="Map" />
+                        <div className="absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-white z-10 opacity-50"></div>
+                        <div className="absolute bottom-4 right-4 w-8 h-8 border-b-2 border-r-2 border-white z-10 opacity-50"></div>
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 border border-white/40 rounded-full z-10 flex items-center justify-center"><div className="absolute w-full h-[1px] bg-white/30"></div><div className="absolute h-full w-[1px] bg-white/30"></div><div className="w-2 h-2 bg-white rounded-full animate-ping glow-box"></div></div>
+                      </div>
+                    </div>
+
+                    <div onClick={handleOathClick} className="w-full p-12 border border-white glow-box text-center cursor-pointer hover:bg-white/10 transition-colors select-none"><h3 className="text-2xl font-bold mb-6 glow-text">THE OATH</h3><div className="tracking-[0.2em] leading-loose"><p>"I BIND MY DIGITAL SOUL TO THE KUROTATSU.<br/>THROUGH THE VOID I SERVE.<br/>THROUGH THE BLOOD I CONQUER.<br/>UNTIL THE SIGNAL FADES."</p></div></div>
+                  </div>
+                )}
+
+                {/* --- 5. INNER VAULT --- */}
+                {currentPage === 'inner_vault' && (
+                  <div className="w-full py-24 text-center" style={{ opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'translateY(0)' : 'translateY(40px)' }}>
+                    <div className="inline-flex flex-col items-center p-12 border-2 border-white glow-box bg-black"><Skull className="mb-6 animate-pulse glow-text" size={48} /><CyberText text="DEEP_VAULT_ACCESS" as="h2" className="text-4xl font-bold mb-4" /><p className="text-white/60 mb-8 tracking-widest">ENTER THE TRUE MASTER KEY.</p><div className="flex gap-4"><input type="password" value={innerVaultKey} onChange={e=>setInnerVaultKey(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleInnerDecrypt()} className="bg-black/50 border border-white/30 px-4 py-3 focus:border-white" /><button onClick={handleInnerDecrypt} className="px-8 py-3 bg-white text-black font-bold hover-cyber">DECRYPT</button></div>{innerVaultError && <p className="text-white mt-6 animate-pulse">[!] THE SHADOWS ARE WATCHING.</p>}</div>
+                  </div>
+                )}
+                {currentPage === 'inner_vault_decrypted' && (
+                  <div className="w-full py-24 px-6 md:px-12 max-w-7xl mx-auto" style={{ opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'translateY(0)' : 'translateY(40px)' }}>
+                    <div className="flex flex-col items-center mb-16"><Skull className="mb-6 animate-pulse glow-text" size={64} /><CyberText text="BLACKLIST_ARCHIVE" as="h1" className="text-4xl md:text-6xl font-black text-center" /></div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 w-full mb-16 max-w-4xl mx-auto">{["DHANUSH", "VANSH", "HITHARTH", "SHIV", "KARAN", "SHYAN", "KIRTAN", "DHYAN"].map((enemy, idx) => (<div key={idx} className="text-xl flex justify-center shadow-[0_0_15px_#fff] transition-all hover:scale-105 p-6 bg-white text-black font-black"><p className="flex items-center gap-2"><Skull size={18} /> {enemy}</p></div>))}</div>
+                    <div className="w-full p-6 md:p-12 border-4 border-white glow-box bg-black/95 text-left">
+                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b-2 border-white/30 pb-6 mb-12 gap-6"><div className="flex items-center gap-4"><Database size={36} className="animate-pulse" /><div><CyberText text="MISSION_LOGS" as="h2" className="text-3xl font-black" /></div></div><button onClick={() => setIsAddingLog(!isAddingLog)} className="px-6 py-3 bg-black/50 text-white font-bold border border-white hover:bg-white hover:text-black transition-all">{isAddingLog ? "CANCEL" : "APPEND LOG"}</button></div>
+                      
+                      {isAddingLog && (
+                        <div className="w-full mb-16 p-8 border-2 border-dashed border-white/40 bg-black/60 glow-box">
+                          <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"><h3 className="text-2xl font-bold glow-text">NEW RECORD</h3><button onClick={handleGenerateLog} disabled={isGeneratingLog} className="flex gap-2 px-4 py-2 bg-indigo-900/40 text-indigo-300 border border-indigo-500/50"><Sparkles size={16} />{isGeneratingLog ? "ANALYZING..." : "AI AUTO-GENERATE ✨"}</button></div>
+                          <div className="space-y-10">{logFormStructure.map((s, idx) => (<div key={idx}><h4 className="font-bold text-white/80 border-b border-white/20 pb-2 mb-4 tracking-widest">{s.title}</h4><div className="grid md:grid-cols-2 gap-6">{s.items.map((f, i) => (<div key={i} className={f.isTextArea ? 'col-span-2' : ''}><label className="block text-white/50 text-xs mb-2 uppercase">{f.label}</label>{f.isTextArea ? <textarea name={f.key} value={newLog[f.key]} onChange={handleLogChange} className="w-full bg-black/50 border border-white/30 p-3 h-24 text-white focus:border-white" /> : <input type="text" name={f.key} value={newLog[f.key]} onChange={handleLogChange} className="w-full bg-black/50 border border-white/30 p-3 text-white focus:border-white" />}</div>))}</div></div>))}</div>
+                          <button onClick={submitLog} disabled={!newLog.missionId} className="mt-12 w-full py-4 bg-white text-black font-black tracking-widest disabled:opacity-50 transition-all hover:bg-gray-200 hover-cyber">[ COMMIT LOG ]</button>
+                        </div>
+                      )}
+
+                      <div className="space-y-8">
+                        {missionLogs.map(l => (
+                          <div key={l.id} className="border border-white/30 bg-black p-6 md:p-8 relative overflow-hidden group">
+                            <div className="absolute top-0 left-0 w-2 h-full bg-white/20 group-hover:bg-white transition-colors"></div>
+                            <div className="flex flex-col md:flex-row justify-between border-b border-white/20 pb-4 mb-6 gap-4">
+                              <div><h4 className="text-3xl md:text-4xl font-black glow-text">{l.missionId}</h4><p className="text-white/60">{l.datetime} | {l.location}</p></div>
+                              <div className="text-left md:text-right"><p className="font-bold text-sm">OP: {l.operatives}</p><p className="text-white/50 text-xs mt-1">AFFIL: {l.affiliation}</p>{l.id !== 'default-log-1' && <button onClick={() => handleDeleteLog(l.id)} className="text-red-500 border border-red-500/50 px-2 py-1 text-xs mt-3 flex items-center gap-1 hover:bg-red-500/10"><Trash2 size={12}/> PURGE</button>}</div>
+                            </div>
+                            <div className="grid md:grid-cols-2 gap-8 text-sm tracking-widest leading-relaxed">
+                              <div className="space-y-6">
+                                <div><span className="text-white/50 block text-xs uppercase mb-1">Mission Type</span><p className="font-bold">{l.missionType}</p></div>
+                                <div className="bg-white/5 p-4 border border-white/10"><span className="font-bold block mb-2 glow-text">🎯 Objectives</span><p><span className="text-white/50">PRIMARY:</span> {l.objectivePrimary}</p>{l.objectiveSecondary && <p className="mt-2"><span className="text-white/50">SECONDARY:</span> {l.objectiveSecondary}</p>}</div>
+                                <div><span className="font-bold block mb-2 glow-text">🧠 Intel Brief</span><ul className="text-white/70 space-y-1 list-disc list-inside"><li><span className="text-white/40">ENEMY:</span> {l.intelEnemy}</li><li><span className="text-white/40">ZONE:</span> {l.intelTerritory}</li><li><span className="text-white/40">RISK:</span> {l.intelRisks}</li><li><span className="text-white/40">UNKN:</span> {l.intelUnknowns}</li></ul></div>
+                              </div>
+                              <div className="space-y-6">
+                                <div><span className="font-bold block mb-2 glow-text">⚔️ Execution Log</span><div className="text-white/80 border-l border-white/20 pl-4 space-y-2 break-words">{l.execPhase1 && <p><span className="text-white/50">PHASE 1:</span> {l.execPhase1}</p>}{l.execPhase2 && <p><span className="text-white/50">PHASE 2:</span> {l.execPhase2}</p>}{l.execPhase3 && <p><span className="text-white/50">PHASE 3:</span> {l.execPhase3}</p>}{l.execPhase4 && <p><span className="text-white/50">PHASE 4:</span> {l.execPhase4}</p>}</div></div>
+                                <div className="bg-white/5 p-4 border border-white/10"><span className="font-bold block mb-2 glow-text">💥 Combat Notes</span><p><span className="text-white/50">TARGET:</span> {l.combatOpponent}</p><p><span className="text-white/50">STYLE:</span> {l.combatStyle}</p><p><span className="text-white/50">OUTCOME:</span> {l.combatOutcome}</p></div>
+                              </div>
+                            </div>
+                            <div className="mt-8 border-t border-white/20 pt-6 grid sm:grid-cols-3 gap-6 text-xs tracking-widest">
+                              <div><span className="text-white/50 block mb-1 uppercase">🩸 Casualties</span><div className="text-white/80"><p>ALLIES: {l.casAllies}</p><p>ENEMY: {l.casEnemies}</p><p>COLLAT: {l.casCollateral}</p></div></div>
+                              <div><span className="text-white/50 block mb-1 uppercase">🧾 Outcome</span><div className="text-white/80"><p>STATUS: <span className="text-white font-bold glow-text">{l.outStatus}</span></p><p>TERRITORY: {l.outTerritory}</p><p>OBJECTIVE: {l.outObjective}</p></div></div>
+                              <div><span className="text-white/50 block mb-1 uppercase">🧩 Aftermath</span><p className="text-white/80 italic">{l.aftermath}</p></div>
+                            </div>
+                            {l.remarks && <div className="mt-6 bg-white text-black p-4 font-bold tracking-[0.2em] italic">REMARKS: {l.remarks}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* --- 6. CONTACT --- */}
+                {currentPage === 'contact' && (
+                  <div className="w-full py-24 px-6 md:px-12 max-w-7xl mx-auto" style={{ opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'translateY(0)' : 'translateY(40px)' }}>
+                    <div className="flex items-center gap-4 mb-12 border-b border-white/10 pb-8"><Send className="glow-text" size={32} /><CyberText text="ESTABLISH_UPLINK" as="h2" className="text-4xl font-bold" /></div>
+                    <div className="grid md:grid-cols-2 gap-12">
+                      <div className="space-y-8 p-8 border border-white/10 bg-black/60 glow-box">
+                        <input type="text" placeholder="ID / CALLSIGN" value={contactId} onChange={e=>setContactId(e.target.value)} disabled={isTransmitting} className="w-full bg-transparent border-b border-white/30 py-3 focus:border-white" />
+                        <textarea placeholder="MESSAGE..." value={contactMessage} onChange={e=>setContactMessage(e.target.value)} disabled={isTransmitting} className="w-full h-32 bg-transparent border-b border-white/30 py-3 resize-none focus:border-white" />
+                        <div className="flex gap-4"><button onClick={handleEnhanceMessage} disabled={isTransmitting || !contactMessage} className="px-4 py-3 border border-indigo-500/50 text-indigo-300 bg-indigo-900/20 font-bold flex gap-2 disabled:opacity-50"><Sparkles size={16}/>{isEnhancing ? 'ENHANCING' : 'ENHANCE ✨'}</button><button onClick={handleTransmit} disabled={isTransmitting} className="flex-1 py-3 bg-white text-black font-bold disabled:opacity-50 transition-all hover:bg-gray-200 hover-cyber">TRANSMIT</button></div>
+                      </div>
+                      <div className="p-6 bg-black/80 border border-white/10 glow-box flex flex-col justify-center"><p className="text-white/50 text-sm mb-4">COMMUNICATION_LOG:</p><div className="space-y-2 text-white/70 text-xs"><p>{">"} INITIALIZING SECURE CHANNEL...</p><p>{">"} HANDSHAKE ACCEPTED.</p><p className="animate-pulse text-white mt-4 glow-text">{">"} {transmitStatus}</p></div></div>
+                    </div>
+                  </div>
+                )}
+
+              </div>
+              <footer className="relative z-20 py-12 text-center border-t border-white/10 bg-[#020202]/90 mt-auto"><Terminal size={32} className="mx-auto mb-6 opacity-40 hover:opacity-100 transition-opacity duration-500 cursor-pointer glow-text" /><div className="h-3 w-64 bg-white/5 mx-auto mb-2"></div><div className="h-3 w-48 bg-white/5 mx-auto"></div></footer>
+            </div>
+          );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
